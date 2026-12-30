@@ -1,36 +1,127 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AirPods Pro 3 — Cinematic Experience
+
+A premium, cinematic product website for AirPods Pro 3, featuring immersive scroll-driven animations, editorial storytelling, and refined visual design.
+
+Built with Next.js, React, TypeScript, and HTML Canvas to create an interactive product experience inspired by modern Apple-style product storytelling.
+
+## Overview
+
+This project explores a cinematic approach to product presentation, transforming traditional website scrolling into an immersive visual journey.
+
+The experience combines a frame-by-frame animation sequence with carefully designed storytelling sections, smooth transitions, and responsive layouts.
+
+### Key Features
+
+- **120-Frame Cinematic Animation:** Scroll-controlled product animation using a frame sequence.
+- **Canvas Rendering:** Efficient rendering of animation frames.
+- **Interactive Scrollytelling:** Five storytelling chapters that guide visitors through the product experience.
+- **Editorial Feature Sections:** Dedicated visual compositions highlighting product features.
+- **Premium Visual Direction:** Minimalist monochromatic design with refined typography and spacing.
+- **Responsive Layout:** Adapted for desktop, tablet, and mobile screens.
+- **Motion Accessibility:** Reduced-motion support for users who prefer less animation.
+- **Product Showcase:** Dedicated AirPods Pro 3 presentation and purchase section.
+
+## Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| Next.js 16 | React framework |
+| React 19 | UI development |
+| TypeScript | Type safety |
+| Tailwind CSS 4 | Styling |
+| HTML Canvas | Frame-by-frame animation |
+| CSS | Visual effects and transitions |
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js
+- npm
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/BuildWithMe-py/airpods-pro-3-cinematic-experience.git
+```
+
+Navigate into the project:
+
+```bash
+cd airpods-pro-3-cinematic-experience
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```text
+airpods-pro-3-cinematic-experience/
+├── app/
+│   ├── _components/
+│   │   └── airpods/
+│   │       ├── BuySection.tsx
+│   │       ├── FeaturesSection.tsx
+│   │       ├── Reveal.tsx
+│   │       ├── ScrollSequence.tsx
+│   │       ├── SiteNav.tsx
+│   │       ├── frameStore.ts
+│   │       └── story.ts
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── page.tsx
+├── public/
+│   └── images/
+│       ├── buy/
+│       └── hero/
+└── package.json
+```
 
-## Learn More
+## Animation Experience
 
-To learn more about Next.js, take a look at the following resources:
+The hero experience uses a sequence of 120 rendered image frames.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+As visitors scroll, the animation progresses through the sequence, creating the illusion of a continuously evolving product visual.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The implementation also considers image loading, rendering performance, responsive behavior, and reduced-motion preferences.
 
-## Deploy on Vercel
+## Available Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Command | Description |
+|---|---|
+| `npm run dev` | Start development server |
+| `npm run build` | Create production build |
+| `npm run start` | Start production server |
+| `npm run lint` | Run lint checks |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment
+
+The project can be deployed through [Vercel](https://vercel.com/).
+
+1. Import the GitHub repository into Vercel.
+2. Allow Vercel to detect the Next.js framework.
+3. Deploy the project.
+
+For additional information, refer to the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying).
+
+## Project
+
+**Repository:** [BuildWithMe-py/airpods-pro-3-cinematic-experience](https://github.com/BuildWithMe-py/airpods-pro-3-cinematic-experience)
+
+---
+
+*An exploration of immersive web experiences, cinematic storytelling, and scroll-driven interaction.*
