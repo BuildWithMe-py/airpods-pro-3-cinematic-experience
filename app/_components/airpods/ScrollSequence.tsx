@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FrameStore, refinementOrder } from "./frameStore";
 import {
   CHAPTERS,
@@ -19,6 +19,17 @@ const MAX_BLEND_GAP = 4;
 const CATCH_UP_MS = 90;
 /** Vertical travel (px) for chapter text transitions. */
 const TEXT_TRAVEL = 20;
+/**
+ * Minimum decoded frames required before revealing the hero in full-motion mode
+ * so initial scrubbing has evenly distributed keyframes ready immediately.
+ */
+const INITIAL_READY_FRAMES = 8;
+/** Minimum decoded frames required in reduced-motion mode ([0, 45, LAST_FRAME]). */
+const REDUCED_READY_FRAMES = 3;
+/** Safety timeout (ms) to prevent stalling indefinitely on hung network sockets. */
+const HERO_FALLBACK_TIMEOUT_MS = 10_000;
+
+type HeroStageState = "loading" | "ready" | "fallback";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -51,6 +62,7 @@ export default function ScrollSequence() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loaderRef = useRef<HTMLDivElement>(null);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [stageState, setStageState] = useState<HeroStageState>("loading");
 
   useEffect(() => {
     const track = trackRef.current;
@@ -75,11 +87,14 @@ export default function ScrollSequence() {
 
     let rafId = 0;
     let scrollIdleTimer = 0;
+    let fallbackTimer = 0;
     let lastTime = 0;
     let current = -1;
     let lastDrawn = -1;
     let lastProgress = -1;
     let dirty = true;
+    let revealed = false;
+    let currentStageState: HeroStageState = "loading";
     let cssW = 0;
     let cssH = 0;
     let dpr = 1;
@@ -88,23 +103,103 @@ export default function ScrollSequence() {
     const store = new FrameStore(FRAME_COUNT, constrained ? 4 : 6, () => {
       dirty = true;
       updateLoader();
+      checkHeroReadiness();
       schedule();
     });
 
-    const loadFrames = () => {
-      store.enqueue(reduced ? [0, 45, LAST_FRAME] : refinementOrder(allIndices));
+    const getInitialTarget = () => {
+      const requested = store.requestedCount;
+      const desired = reduced ? REDUCED_READY_FRAMES : INITIAL_READY_FRAMES;
+      return requested > 0 ? Math.min(desired, requested) : desired;
     };
+
+    const loadFrames = () => {
+      if (reduced) {
+        store.enqueue([0, 45, LAST_FRAME], REDUCED_READY_FRAMES);
+      } else {
+        store.enqueue(refinementOrder(allIndices), INITIAL_READY_FRAMES);
+      }
+    };
+
+    function revealHero(nextState: "ready" | "fallback") {
+      if (revealed) {
+        if (nextState === "ready" && currentStageState === "fallback") {
+          currentStageState = "ready";
+          setStageState("ready");
+        }
+        return;
+      }
+
+      revealed = true;
+      window.clearTimeout(fallbackTimer);
+
+      // Paint the current frame and sync chapter state before fading out the skeleton
+      // so there is never a blank canvas flash on reveal.
+      const p = readProgress();
+      const target = frameForProgress(p, reduced);
+      current = target;
+      updateChapters(p);
+      lastProgress = p;
+      if (nextState === "ready" && draw(current)) {
+        dirty = false;
+        lastDrawn = current;
+      }
+
+      currentStageState = nextState;
+      setStageState(nextState);
+    }
+
+    function checkHeroReadiness() {
+      if (revealed) {
+        if (currentStageState === "fallback" && store.loaded > 0) {
+          const p = readProgress();
+          const target = frameForProgress(p, reduced);
+          current = target;
+          if (draw(current)) {
+            dirty = false;
+            lastDrawn = current;
+          }
+          revealHero("ready");
+        }
+        return;
+      }
+
+      // Always wait for frame 0 (first hero frame) to either decode or fail.
+      if (!store.isSettled(0)) return;
+
+      const target = getInitialTarget();
+      const total = store.requestedCount;
+
+      if (store.loaded >= target) {
+        revealHero("ready");
+        return;
+      }
+
+      // Partial failures: once the initial batch has settled and at least one
+      // frame is decoded, reveal without stalling the user.
+      if (store.failed > 0 && store.settledCount >= target && store.loaded > 0) {
+        revealHero("ready");
+        return;
+      }
+
+      // Total failure or all frames settled: exit loading state gracefully.
+      if (
+        (total > 0 && store.settledCount >= total) ||
+        (store.loaded === 0 && store.failed >= target)
+      ) {
+        revealHero(store.loaded > 0 ? "ready" : "fallback");
+      }
+    }
 
     function updateLoader() {
       const el = loaderRef.current;
       const total = store.requestedCount || 1;
-      const settled = store.loaded + store.failed;
+      const settled = store.settledCount;
       const done = settled >= total;
       if (el) {
         el.style.transform = `scaleX(${settled / total})`;
         el.style.opacity = done ? "0" : "1";
       }
-      stage!.setAttribute("aria-busy", done ? "false" : "true");
     }
 
     function resize() {
@@ -273,13 +368,21 @@ export default function ScrollSequence() {
     window.addEventListener("scroll", onScroll, { passive: true });
     reducedQuery.addEventListener("change", onReducedChange);
 
+    fallbackTimer = window.setTimeout(() => {
+      if (!revealed) {
+        revealHero(store.loaded > 0 ? "ready" : "fallback");
+      }
+    }, HERO_FALLBACK_TIMEOUT_MS);
+
+    resize();
     loadFrames();
     updateLoader();
-    resize();
+    checkHeroReadiness();
 
     return () => {
       cancelAnimationFrame(rafId);
       window.clearTimeout(scrollIdleTimer);
+      window.clearTimeout(fallbackTimer);
       delete stage.dataset.scrolling;
       resizeObserver.disconnect();
       window.removeEventListener("scroll", onScroll);
@@ -308,66 +411,104 @@ export default function ScrollSequence() {
       <div
         ref={stageRef}
         className="hero-stage sticky top-0 h-svh w-full overflow-hidden bg-black"
-        aria-busy="true"
+        data-hero-state={stageState}
+        aria-busy={stageState === "loading"}
       >
-        <div className="hero-product-float">
-          <div className="hero-product-tilt">
-            <canvas
-              ref={canvasRef}
-              className="absolute inset-0 block h-full w-full"
-              role="img"
-              aria-label="AirPods Pro 3 transitioning from a fully assembled earbud into an exploded view of its internal engineering and smoothly reassembling."
-            />
+        <span className="sr-only" role="status" aria-live="polite">
+          {stageState === "loading" ? "Loading AirPods Pro 3 showcase" : ""}
+        </span>
+
+        {/* Minimal neutral-grey skeleton shown until critical hero frames are decoded */}
+        <div className="hero-skeleton" aria-hidden="true">
+          <div className="hero-skeleton-nav">
+            <div className="mx-auto flex h-full w-full max-w-[1280px] items-center px-6 md:px-12">
+              <span className="skeleton-block hero-skeleton-nav-brand" />
+            </div>
+          </div>
+
+          <div className="hero-skeleton-media">
+            <div className="skeleton-block hero-skeleton-frame" />
+          </div>
+
+          <div className="chapter chapter--visible">
+            <div className="chapter-inner">
+              <div className="chapter-head hero-skeleton-copy">
+                <span className="skeleton-block hero-skeleton-eyebrow" />
+                <span className="skeleton-block hero-skeleton-title-1" />
+                <span className="skeleton-block hero-skeleton-title-2" />
+                <span className="skeleton-block hero-skeleton-body-1" />
+                <span className="skeleton-block hero-skeleton-body-2" />
+              </div>
+
+              <div className="chapter-foot">
+                <span className="skeleton-block hero-skeleton-cue" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="hero-media-layer">
+          <div className="hero-product-float">
+            <div className="hero-product-tilt">
+              <canvas
+                ref={canvasRef}
+                className="absolute inset-0 block h-full w-full"
+                role="img"
+                aria-label="AirPods Pro 3 transitioning from a fully assembled earbud into an exploded view of its internal engineering and smoothly reassembling."
+              />
+            </div>
           </div>
         </div>
 
         <div
           ref={loaderRef}
-          className="absolute inset-x-0 top-12 h-px origin-left scale-x-0 bg-white/30 transition-opacity duration-700"
+          className="absolute inset-x-0 top-12 z-20 h-px origin-left scale-x-0 bg-white/30 transition-opacity duration-700"
           aria-hidden="true"
         />
 
-        {CHAPTERS.map((chapter, i) => {
-          const Heading = chapter.heading;
-          const initial = chapterState(0, chapter.range).opacity;
-          const isOverview = chapter.id === "overview";
-          const alignClass =
-            chapter.align === "left"
-              ? " chapter--left"
-              : chapter.align === "right"
-                ? " chapter--right"
-                : "";
+        <div className="hero-chapters-layer">
+          {CHAPTERS.map((chapter, i) => {
+            const Heading = chapter.heading;
+            const initial = chapterState(0, chapter.range).opacity;
+            const isOverview = chapter.id === "overview";
+            const alignClass =
+              chapter.align === "left"
+                ? " chapter--left"
+                : chapter.align === "right"
+                  ? " chapter--right"
+                  : "";
 
-          return (
-            <div
-              key={chapter.id}
-              ref={(el) => {
-                chapterRefs.current[i] = el;
-              }}
-              className={`chapter${alignClass}${initial > 0 ? " chapter--visible" : " chapter--hidden"}`}
-            >
-              <div className="chapter-inner">
-                <header className="chapter-head">
-                  {chapter.eyebrow ? (
-                    <p className="section-label">{chapter.eyebrow}</p>
+            return (
+              <div
+                key={chapter.id}
+                ref={(el) => {
+                  chapterRefs.current[i] = el;
+                }}
+                className={`chapter${alignClass}${initial > 0 ? " chapter--visible" : " chapter--hidden"}`}
+              >
+                <div className="chapter-inner">
+                  <header className="chapter-head">
+                    {chapter.eyebrow ? (
+                      <p className="section-label">{chapter.eyebrow}</p>
+                    ) : null}
+                    <Heading className="display-title chapter-title">
+                      {chapter.title}
+                    </Heading>
+                    <p className="chapter-subtitle">{chapter.body}</p>
+                  </header>
+
+                  {isOverview ? (
+                    <div className="chapter-foot">
+                      <span className="scroll-cue" aria-hidden="true">
+                        <span className="scroll-cue-line" />
+                      </span>
+                    </div>
                   ) : null}
-                  <Heading className="display-title chapter-title">
-                    {chapter.title}
-                  </Heading>
-                  <p className="chapter-subtitle">{chapter.body}</p>
-                </header>
-
-                {isOverview ? (
-                  <div className="chapter-foot">
-                    <span className="scroll-cue" aria-hidden="true">
-                      <span className="scroll-cue-line" />
-                    </span>
-                  </div>
-                ) : null}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </section>
   );

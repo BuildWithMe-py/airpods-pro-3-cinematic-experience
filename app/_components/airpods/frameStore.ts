@@ -1,12 +1,17 @@
 import { frameSrc } from "./story";
 
+export type FrameStatus = "idle" | "loading" | "ready" | "failed";
+
 /**
  * Loads frames progressively (coarse-to-fine) with bounded concurrency so the
  * sequence becomes scrubbable quickly and never floods the network or memory.
+ * A frame is only marked "ready" after it has successfully loaded and decoded.
  */
 export class FrameStore {
   private readonly images: (HTMLImageElement | null)[];
+  private readonly statuses: FrameStatus[];
   private readonly requested = new Set<number>();
+  private readonly highPriority = new Set<number>();
   private queue: number[] = [];
   private active = 0;
   private destroyed = false;
@@ -19,20 +24,44 @@ export class FrameStore {
     private readonly onSettle: (index: number, ok: boolean) => void,
   ) {
     this.images = new Array<HTMLImageElement | null>(count).fill(null);
+    this.statuses = new Array<FrameStatus>(count).fill("idle");
   }
 
   get(index: number): HTMLImageElement | null {
     return this.images[index] ?? null;
   }
 
+  statusOf(index: number): FrameStatus {
+    return this.statuses[index] ?? "idle";
+  }
+
+  has(index: number): boolean {
+    return this.statuses[index] === "ready";
+  }
+
+  isSettled(index: number): boolean {
+    const state = this.statuses[index];
+    return state === "ready" || state === "failed";
+  }
+
   get requestedCount(): number {
     return this.requested.size;
   }
 
-  enqueue(indices: number[]): void {
+  get settledCount(): number {
+    return this.loaded + this.failed;
+  }
+
+  enqueue(indices: number[], priorityCount = 0): void {
+    let prioritized = 0;
     for (const i of indices) {
       if (this.requested.has(i)) continue;
       this.requested.add(i);
+      this.statuses[i] = "loading";
+      if (prioritized < priorityCount) {
+        this.highPriority.add(i);
+        prioritized++;
+      }
       this.queue.push(i);
     }
     this.pump();
@@ -70,27 +99,47 @@ export class FrameStore {
   private fetch(index: number): void {
     const img = new Image();
     img.decoding = "async";
-    img.src = frameSrc(index);
+    if (this.highPriority.has(index) && "fetchPriority" in img) {
+      img.fetchPriority = "high";
+    }
+
+    let settled = false;
+    const isImageUsable = () =>
+      img.complete && img.naturalWidth > 0 && img.naturalHeight > 0;
 
     const settle = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
       this.active--;
       if (this.destroyed) return;
-      if (ok) {
+      if (ok && isImageUsable()) {
         this.images[index] = img;
+        this.statuses[index] = "ready";
         this.loaded++;
+        this.onSettle(index, true);
       } else {
+        this.statuses[index] = "failed";
         this.failed++;
+        this.onSettle(index, false);
       }
-      this.onSettle(index, ok);
       this.pump();
     };
 
+    img.src = frameSrc(index);
+
     // decode() resolves once the image is loaded *and* decoded, so drawing it
     // later never stalls the main thread. It rejects on network/decode errors.
-    img.decode().then(
-      () => settle(true),
-      () => settle(img.complete && img.naturalWidth > 0),
-    );
+    if (typeof img.decode === "function") {
+      img.decode().then(
+        () => settle(true),
+        () => settle(isImageUsable()),
+      );
+    } else if (img.complete) {
+      settle(isImageUsable());
+    } else {
+      img.addEventListener("load", () => settle(true), { once: true });
+      img.addEventListener("error", () => settle(false), { once: true });
+    }
   }
 }
 

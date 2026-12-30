@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import Reveal from "./Reveal";
+import StudioImage from "./StudioImage";
 
 export default function BuySection() {
   const [availabilityVisible, setAvailabilityVisible] = useState(false);
@@ -54,12 +54,12 @@ export default function BuySection() {
               <div className="buy-product-stage">
                 <div className="buy-product-float">
                   <div className="buy-product-roll">
-                    <Image
+                    <StudioImage
                       src="/images/buy/airpods-pro-3-showcase.jpg"
                       alt="AirPods Pro 3 with open MagSafe charging case and both sculpted wireless earbuds presented against pure black."
-                      fill
                       sizes="(max-width: 1023px) 100vw, (max-width: 1280px) 58vw, 740px"
                       className="scale-[1.06] object-contain"
+                      surface="black"
                     />
                   </div>
                 </div>

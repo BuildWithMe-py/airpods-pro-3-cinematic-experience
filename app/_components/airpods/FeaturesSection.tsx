@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Reveal from "./Reveal";
+import StudioImage from "./StudioImage";
 
 export default function FeaturesSection() {
   return (
@@ -25,12 +25,12 @@ export default function FeaturesSection() {
             <Reveal className="reveal-media lg:col-span-7">
               <div className="studio-frame studio-frame--seamless">
                 <div className="relative aspect-[16/10] w-full bg-[#050505]">
-                  <Image
+                  <StudioImage
                     src="/images/hero/vmr-output-jpg-frames/ezgif-frame-001.jpg"
                     alt="AirPods Pro 3 sculpted acoustic housing and contoured silicone ear tip floating in a dark studio."
-                    fill
                     sizes="(max-width: 1023px) 100vw, (max-width: 1280px) 58vw, 740px"
                     className="scale-[1.08] object-contain"
+                    surface="elevated"
                   />
                 </div>
               </div>
@@ -79,12 +79,12 @@ export default function FeaturesSection() {
           <Reveal delayMs={100} className="reveal-media mt-12 md:mt-16">
             <div className="studio-frame studio-frame--seamless">
               <div className="relative aspect-[21/10] w-full bg-black">
-                <Image
+                <StudioImage
                   src="/images/hero/vmr-output-jpg-frames/ezgif-frame-060.jpg"
                   alt="Panoramic exploded view of the AirPods Pro 3 internal acoustic driver, microphones, and H2 circuitry."
-                  fill
                   sizes="(max-width: 1280px) 100vw, 1184px"
                   className="scale-[1.06] object-contain"
+                  surface="black"
                 />
               </div>
             </div>
@@ -163,12 +163,12 @@ export default function FeaturesSection() {
             <Reveal delayMs={120} className="reveal-media order-1 lg:order-2 lg:col-span-7">
               <div className="studio-frame studio-frame--seamless">
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#050505]">
-                  <Image
+                  <StudioImage
                     src="/images/hero/vmr-output-jpg-frames/ezgif-frame-001.jpg"
                     alt="Macro exploded engineering view highlighting the compact internal sensor and circuit architecture of AirPods Pro 3."
-                    fill
                     sizes="(max-width: 1023px) 100vw, (max-width: 1280px) 58vw, 740px"
                     className="scale-[1.18] object-cover object-[58%_50%]"
+                    surface="elevated"
                   />
                 </div>
               </div>
@@ -254,12 +254,12 @@ export default function FeaturesSection() {
             <Reveal className="reveal-media lg:col-span-7">
               <div className="studio-frame studio-frame--seamless">
                 <div className="relative aspect-[16/10] w-full bg-[#050505]">
-                  <Image
+                  <StudioImage
                     src="/images/hero/vmr-output-jpg-frames/ezgif-frame-030.jpg"
                     alt="Close-up studio view of the AirPods Pro 3 contoured silicone ear tip and seamless sculpted exterior."
-                    fill
                     sizes="(max-width: 1023px) 100vw, (max-width: 1280px) 58vw, 740px"
                     className="scale-[1.1] object-contain"
+                    surface="elevated"
                   />
                 </div>
               </div>

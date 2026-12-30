@@ -93,8 +93,150 @@ body {
   transition: --hero-idle-amp 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.hero-stage[data-scrolling="true"] {
+.hero-stage[data-scrolling="true"],
+.hero-stage[data-hero-state="loading"] {
   --hero-idle-amp: 0;
+}
+
+.hero-stage[data-hero-state="loading"] {
+  z-index: 60;
+}
+
+.hero-media-layer,
+.hero-chapters-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+}
+
+.hero-stage[data-hero-state="ready"] .hero-media-layer,
+.hero-stage[data-hero-state="ready"] .hero-chapters-layer,
+.hero-stage[data-hero-state="fallback"] .hero-chapters-layer {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.45s ease, visibility 0s linear 0s;
+}
+
+/* Minimal neutral-grey skeleton system */
+.skeleton-block {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #1f1f1f;
+}
+
+.skeleton-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 100%
+  );
+  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.hero-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--bg-primary);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+  transition: opacity 0.45s ease, visibility 0s linear 0s;
+}
+
+.hero-stage[data-hero-state="ready"] .hero-skeleton,
+.hero-stage[data-hero-state="fallback"] .hero-skeleton {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+}
+
+.hero-skeleton-nav {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 48px;
+}
+
+.hero-skeleton-nav-brand {
+  width: 6.25rem;
+  height: 0.875rem;
+  border-radius: 4px;
+}
+
+.hero-skeleton-media {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: min(82vw, 32rem);
+  aspect-ratio: 16 / 10;
+  transform: translate(-50%, -50%);
+}
+
+.hero-skeleton-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+
+.hero-skeleton-copy {
+  width: 100%;
+}
+
+.hero-skeleton-eyebrow {
+  width: 6.5rem;
+  height: 0.75rem;
+  margin-bottom: 0.75rem;
+  border-radius: 4px;
+}
+
+.hero-skeleton-title-1 {
+  width: min(19rem, 78%);
+  height: clamp(1.85rem, 6.2vw, 2.6rem);
+  border-radius: 6px;
+}
+
+.hero-skeleton-title-2 {
+  width: min(12.5rem, 52%);
+  height: clamp(1.85rem, 6.2vw, 2.6rem);
+  margin-top: 0.5rem;
+  border-radius: 6px;
+}
+
+.hero-skeleton-body-1 {
+  width: min(23rem, 90%);
+  height: 0.9rem;
+  margin-top: clamp(12px, 1.3vw, 18px);
+  border-radius: 4px;
+}
+
+.hero-skeleton-body-2 {
+  width: min(16rem, 64%);
+  height: 0.9rem;
+  margin-top: 0.5rem;
+  border-radius: 4px;
+}
+
+.hero-skeleton-cue {
+  width: 1px;
+  height: 24px;
+  margin-top: 1.25rem;
 }
 
 .hero-product-float,
@@ -303,6 +445,21 @@ body {
     max-width: 29rem;
     font-size: clamp(0.9375rem, min(1.2vw, 2svh), 1.1875rem);
   }
+
+  .hero-skeleton-media {
+    top: 39%;
+    width: min(60vw, 40rem);
+  }
+
+  .hero-skeleton-title-1 {
+    width: min(25rem, 84%);
+    height: clamp(2.1rem, min(3.8vw, 5.2svh), 3.75rem);
+  }
+
+  .hero-skeleton-title-2 {
+    width: min(16rem, 56%);
+    height: clamp(2.1rem, min(3.8vw, 5.2svh), 3.75rem);
+  }
 }
 
 /* Short landscape viewports (phones rotated horizontally) */
@@ -313,6 +470,37 @@ body {
 
   .hero-product-tilt {
     transform-origin: 70% 52%;
+  }
+
+  .hero-skeleton-media {
+    left: 72%;
+    top: 52%;
+    width: min(44vw, 20rem);
+  }
+
+  .hero-skeleton-eyebrow,
+  .hero-skeleton-cue {
+    display: none;
+  }
+
+  .hero-skeleton-title-1 {
+    width: min(15rem, 88%);
+    height: clamp(1.35rem, 5svh, 1.8rem);
+  }
+
+  .hero-skeleton-title-2 {
+    width: min(10rem, 60%);
+    height: clamp(1.35rem, 5svh, 1.8rem);
+  }
+
+  .hero-skeleton-body-1 {
+    width: min(16rem, 92%);
+    height: 0.78rem;
+  }
+
+  .hero-skeleton-body-2 {
+    width: min(11rem, 66%);
+    height: 0.78rem;
   }
 
   .chapter {
@@ -617,6 +805,66 @@ section.bg-black .studio-frame--seamless::after {
 }
 
 /* ------------------------------------------------------------------ */
+/* Non-critical media skeleton & progressive reveal                    */
+/* ------------------------------------------------------------------ */
+
+.studio-media-shell {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.studio-media-skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  opacity: 1;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.studio-media-skeleton--black {
+  background: #1c1c1c;
+}
+
+.studio-media-skeleton--elevated {
+  background: #212121;
+}
+
+.studio-media-img {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.studio-media-shell[data-media-state="ready"] .studio-media-img {
+  opacity: 1;
+}
+
+.studio-media-shell[data-media-state="ready"] .studio-media-skeleton,
+.studio-media-shell[data-media-state="error"] .studio-media-skeleton {
+  opacity: 0;
+}
+
+.studio-media-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #141414;
+}
+
+.studio-media-fallback-label {
+  font-family: var(--font-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-footnote);
+  opacity: 0.72;
+}
+
+/* ------------------------------------------------------------------ */
 /* Scroll-triggered editorial reveals                                  */
 /* ------------------------------------------------------------------ */
 
@@ -687,6 +935,19 @@ section.bg-black .studio-frame--seamless::after {
 
   .hero-stage {
     transition: none;
+  }
+
+  .hero-media-layer,
+  .hero-chapters-layer,
+  .hero-skeleton,
+  .studio-media-skeleton,
+  .studio-media-img {
+    transition: none;
+  }
+
+  .skeleton-block::after {
+    animation: none;
+    opacity: 0;
   }
 
   .hero-product-float,
